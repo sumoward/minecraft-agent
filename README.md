@@ -40,6 +40,8 @@ If Ollama is installed, run `./scripts/install.sh`. Otherwise, run the rootless 
 
 The installer applies a small compatibility patch: the default Ollama model can emit older Mindcraft syntax, so the launcher accepts that syntax for the four starter-goal commands only. Model-generated code remains disabled.
 
+Reinstalling discards unstaged edits to tracked files in `vendor/mindcraft` before reapplying the patch. Back up any edits you want to keep. Untracked files, including `keys.json` and your bot logs, are kept.
+
 ## Run in your Creative world
 
 1. On the Dell, open a private **Java Edition 1.21.6** world in **Creative**. Pick a safe, flat spot for the bot to walk.

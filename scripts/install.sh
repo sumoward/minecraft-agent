@@ -47,9 +47,8 @@ fi
     die "Expected Mindcraft v0.2.0 ($mindcraft_ref) at $mindcraft_dir. Move that directory aside and rerun."
 (
     cd -- "$mindcraft_dir"
-    if ! git apply --reverse --check "$root/scripts/andy-legacy.patch" 2>/dev/null; then
-        git apply "$root/scripts/andy-legacy.patch"
-    fi
+    git checkout -- .
+    git apply "$root/scripts/andy-legacy.patch"
     # Mindcraft's Mineflayer patch does not apply to newer patch releases.
     npm pkg set dependencies.mineflayer=4.39.0
     CI=true npm install --include=dev
