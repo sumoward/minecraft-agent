@@ -65,6 +65,7 @@ require_commands curl jq
 require_node
 
 init_message=null
+modes_json=null
 if $use_init; then
     goal=$(jq -ce --arg id "$GOAL_ID" '.[] | select(.id == $id)' "$root/config/goals.json") ||
         die "Unknown goal: $GOAL_ID. See config/goals.json."
@@ -75,6 +76,10 @@ if $use_init; then
 fi
 
 [[ -f $mindcraft_dir/main.js && -d $mindcraft_dir/node_modules ]] || die 'Run ./scripts/install.sh first.'
+if $use_init && [[ $GOAL_ID == survival_scout ]]; then
+    modes_json=$(jq -ce '.modes | objects | . + {hunting: false, aggression: false, self_defense: false}' \
+        "$mindcraft_dir/profiles/defaults/survival.json")
+fi
 model_json=$(jq -n --arg model "$MODEL_SPEC" '$model')
 case $MODEL_SPEC in
     ollama/*)
@@ -106,7 +111,9 @@ settings=$(jq -n --arg host "$MINECRAFT_HOST" --argjson port "$MINECRAFT_PORT" \
 mkdir -p "$root/logs" "$mindcraft_dir/profiles"
 run_log=$(mktemp "$root/logs/run-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX.log")
 jq -n --arg name "$BOT_NAME" --argjson model "$model_json" --argjson embedding "$embedding_json" \
-    '{name: $name, model: $model} + (if $embedding == null then {} else {embedding: $embedding} end)' \
+    --argjson modes "$modes_json" '{name: $name, model: $model}
+        + (if $embedding == null then {} else {embedding: $embedding} end)
+        + (if $modes == null then {} else {modes: $modes} end)' \
     > "$mindcraft_dir/$profile"
 
 printf 'Joining private Minecraft at %s:%s as %s (%s, %s).\n' "$MINECRAFT_HOST" "$MINECRAFT_PORT" "$BOT_NAME" "$BASE_PROFILE" "$MODEL_SPEC"

@@ -49,3 +49,6 @@ jobs:
       - name: Run Mindcraft unit tests
         working-directory: vendor/mindcraft
         run: node --test 'tests/unit/*.test.js'
+
+      - name: Run setup regression tests
+        run: node --test 'tests/*.test.mjs'
