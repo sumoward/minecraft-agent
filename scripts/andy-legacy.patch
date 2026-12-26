@@ -1,20 +1,58 @@
 diff --git a/src/agent/agent.js b/src/agent/agent.js
+index 35d4fbd..5c72f4c 100644
 --- a/src/agent/agent.js
 +++ b/src/agent/agent.js
-@@ -312,7 +312,13 @@
-                 break; // empty response ends loop
+@@ -7,5 +7,5 @@ import { initBot } from '../utils/mcdata.js';
+ import { watchAggro, isHostile } from './library/mobs.js';
+ import { installReflexes } from './reflexes.js';
+-import { containsLegacyCommand, parseLegacyCommand, parseCommandBlock, formatCommand, commandExists, executeCommand, isAction, blacklistCommands } from './commands/index.js';
++import { containsLegacyCommand, parseLegacyCommand, parseCommandBlock, parseAndyLegacyCommand, formatCommand, commandExists, executeCommand, isAction, blacklistCommands } from './commands/index.js';
+ import { ActionManager } from './action_manager.js';
+ import { SelfPrompter } from './self_prompter.js';
+@@ -314,5 +314,7 @@ export class Agent {
              }
 -
--            const command = parseCommandBlock(res);
 +
+-            const command = parseCommandBlock(res);
 +            let command = parseCommandBlock(res);
-+            if (!command && this.prompter.chat_model.model_name === 'sweaterdog/andy-4:micro-q8_0') {
-+                const legacy = res.match(/!(?:stats(?:\(\))?|nearbyBlocks(?:\(\))?|moveAway\(\s*\d+(?:\.\d+)?\s*\)|placeHere\(\s*["'][a-z0-9_]+["']\s*\))(?=\s|$)/);
-+                if (legacy) {
-+                    command = { ...parseLegacyCommand(legacy[0]), start: legacy.index, end: legacy.index + legacy[0].length };
-+                }
-+            }
++            if (!command && this.prompter.chat_model.model_name === 'sweaterdog/andy-4:micro-q8_0')
++                command = parseAndyLegacyCommand(res);
 -
 +
              if (command) { // ends with a command block
-                 res = res.substring(0, command.end); // everything after the command is ignored
+diff --git a/src/agent/commands/index.js b/src/agent/commands/index.js
+index 09d9f01..0f75bf7 100644
+--- a/src/agent/commands/index.js
++++ b/src/agent/commands/index.js
+@@ -367,4 +367,30 @@ const legacyRegex = /!(\w+)(?:\(((?:-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*')(
+ const legacyArgRegex = /-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*'/g;
+-
++
++const andyLegacyRegex = /!(?:stats(?:\(\))?|nearbyBlocks(?:\(\))?|moveAway\(\s*\d+(?:\.\d+)?\s*\)|placeHere\(\s*["'][a-z0-9_]+["']\s*\))(?=\s|$)/;
++
++export function parseAndyLegacyCommand(message) {
++    const find = (from, to) => {
++        const match = message.slice(from, to).match(andyLegacyRegex);
++        if (!match) return null;
++        const start = from + match.index;
++        return { ...parseLegacyCommand(match[0]), start, end: start + match[0].length };
++    };
++
++    let from = 0;
++    let opened = null;
++    for (const fence of message.matchAll(/^[ \t]*(?:>[ \t]*)*(\x60{3,}|~{3,})([^\r\n]*)/gm)) {
++        const [, marker, tail] = fence;
++        if (!opened) {
++            const command = find(from, fence.index);
++            if (command) return command;
++            opened = marker;
++        } else if (marker[0] === opened[0] && marker.length >= opened.length && !tail.trim()) {
++            opened = null;
++            from = fence.index + fence[0].length;
++        }
++    }
++    return opened ? null : find(from);
++}
++
+ /** Returns the name of the old-style command in a player's message, like "!stop", or null. */
+ export function containsLegacyCommand(message) {
