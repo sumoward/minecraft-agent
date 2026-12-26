@@ -28,3 +28,23 @@ test('Ollama rejects empty or missing vectors rather than using them for example
     assert.equal(examples.model, null);
     assert.deepEqual(await examples.getRelevant(grass), [grass]);
 });
+
+test('example selection falls back when a query embedding fails after successful loading', async () => {
+    const grass = [{ role: 'user', content: 'grass blocks' }];
+    const stone = [{ role: 'user', content: 'stone bricks' }];
+    const model = {
+        async embed(text) {
+            if (text === 'grass blocks in a long conversation')
+                throw new Error('input length exceeds maximum context length');
+            if (text === 'grass blocks with an empty vector') return [];
+            return text === 'grass blocks' ? [1, 0] : [0, 1];
+        },
+    };
+    const examples = new Examples(model, 1);
+    await examples.load([stone, grass]);
+    assert.equal(examples.model, model);
+    for (const content of ['grass blocks in a long conversation', 'grass blocks with an empty vector']) {
+        assert.deepEqual(await examples.getRelevant([{ role: 'user', content }]), [grass]);
+    }
+    assert.deepEqual(await examples.getRelevant([{ role: 'user', content: 'grass blocks with a short query' }]), [stone]);
+});

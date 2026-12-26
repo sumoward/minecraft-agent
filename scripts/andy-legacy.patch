@@ -73,3 +73,28 @@ index d5b2891..b67b179 100644
 +            throw new Error('Ollama did not return an embedding vector.');
 +        return embedding;
      }
+diff --git a/src/utils/examples.js b/src/utils/examples.js
+--- a/src/utils/examples.js
++++ b/src/utils/examples.js
+@@ -47,8 +47,18 @@ export class Examples {
+         if (this.select_num === 0)
+             return [];
+-
++
+-        let turn_text = this.turnsToText(turns);
++        const turn_text = this.turnsToText(turns);
++        let embedding = null;
+         if (this.model !== null) {
+-            let embedding = await this.model.embed(turn_text);
++            try {
++                const vector = await this.model.embed(turn_text);
++                if (!Array.isArray(vector) || !vector.length)
++                    throw new Error('No query embedding vector.');
++                embedding = vector;
++            } catch {
++                console.warn('Error with embedding model, using word-overlap for this request.');
++            }
++        }
++        if (embedding !== null) {
+             this.examples.sort((a, b) => 
+                 cosineSimilarity(embedding, this.embeddings[this.turnsToText(b)]) -
