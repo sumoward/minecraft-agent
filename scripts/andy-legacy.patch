@@ -1,0 +1,20 @@
+diff --git a/src/agent/agent.js b/src/agent/agent.js
+--- a/src/agent/agent.js
++++ b/src/agent/agent.js
+@@ -312,7 +312,13 @@
+                 break; // empty response ends loop
+             }
+-
+-            const command = parseCommandBlock(res);
++
++            let command = parseCommandBlock(res);
++            if (!command && this.prompter.chat_model.model_name === 'sweaterdog/andy-4:micro-q8_0') {
++                const legacy = res.match(/!(?:stats(?:\(\))?|nearbyBlocks(?:\(\))?|moveAway\(\s*\d+(?:\.\d+)?\s*\)|placeHere\(\s*["'][a-z0-9_]+["']\s*\))(?=\s|$)/);
++                if (legacy) {
++                    command = { ...parseLegacyCommand(legacy[0]), start: legacy.index, end: legacy.index + legacy[0].length };
++                }
++            }
+-
++
+             if (command) { // ends with a command block
+                 res = res.substring(0, command.end); // everything after the command is ignored

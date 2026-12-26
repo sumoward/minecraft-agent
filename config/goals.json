@@ -1,0 +1,20 @@
+[
+  {
+    "id": "creative_hello_move",
+    "mode": "creative",
+    "title": "Say hello and take a short walk",
+    "init_message": "First, reply with the stats command (!stats) to check your real position, then wait for the result. On your next reply, say Hello! and use the moveAway command with distance 8 (!moveAway(8)) to take a short walk. Use one command per reply. Stop after the move; do not start a recurring goal."
+  },
+  {
+    "id": "creative_place_marker",
+    "mode": "creative",
+    "title": "Place a gold marker",
+    "init_message": "In an empty test area on flat, solid ground, use placeHere to place one gold_block. Do not remove or replace any blocks. Stop after that one placement; if you cannot place it safely, say so and stop."
+  },
+  {
+    "id": "survival_scout",
+    "mode": "survival",
+    "title": "Scout a safe spot in survival",
+    "init_message": "First check your actual health, hunger, and location with the stats command. Wait for the result, then use nearbyBlocks once to scout nearby resources. Do not break blocks, move away, fight, or start a recurring goal."
+  }
+]

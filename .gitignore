@@ -1,0 +1,6 @@
+/vendor/
+/logs/
+/test-server/
+.env
+/config/agent.env
+node_modules/
