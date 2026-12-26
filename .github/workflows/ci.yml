@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Check shell and goals syntax
+        shell: bash
+        run: |
+          for script in scripts/*.sh; do
+            bash -n "$script"
+          done
+          jq . config/goals.json >/dev/null
+
+      - name: Install Mindcraft build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config python3 python-is-python3 \
+            libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev \
+            libgl1-mesa-dev libgles2-mesa-dev libosmesa6-dev libxi-dev libxinerama-dev libxrandr-dev
+
+      - name: Install pinned Mindcraft for unit tests
+        shell: bash
+        run: |
+          source scripts/common.sh
+          git init "$mindcraft_dir"
+          git -C "$mindcraft_dir" fetch --depth=1 https://github.com/mindcraft-bots/mindcraft "$mindcraft_ref"
+          git -C "$mindcraft_dir" checkout --detach FETCH_HEAD
+          git -C "$mindcraft_dir" apply "$root/scripts/andy-legacy.patch"
+          cd "$mindcraft_dir"
+          npm pkg set dependencies.mineflayer=4.39.0
+          npm install --include=dev
+
+      - name: Run Mindcraft unit tests
+        working-directory: vendor/mindcraft
+        run: node --test 'tests/unit/*.test.js'
