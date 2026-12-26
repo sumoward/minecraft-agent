@@ -1,0 +1,100 @@
+diff --git a/src/agent/agent.js b/src/agent/agent.js
+index 35d4fbd..5c72f4c 100644
+--- a/src/agent/agent.js
++++ b/src/agent/agent.js
+@@ -7,5 +7,5 @@ import { initBot } from '../utils/mcdata.js';
+ import { watchAggro, isHostile } from './library/mobs.js';
+ import { installReflexes } from './reflexes.js';
+-import { containsLegacyCommand, parseLegacyCommand, parseCommandBlock, formatCommand, commandExists, executeCommand, isAction, blacklistCommands } from './commands/index.js';
++import { containsLegacyCommand, parseLegacyCommand, parseCommandBlock, parseAndyLegacyCommand, formatCommand, commandExists, executeCommand, isAction, blacklistCommands } from './commands/index.js';
+ import { ActionManager } from './action_manager.js';
+ import { SelfPrompter } from './self_prompter.js';
+@@ -314,5 +314,7 @@ export class Agent {
+             }
+-
++
+-            const command = parseCommandBlock(res);
++            let command = parseCommandBlock(res);
++            if (!command && this.prompter.chat_model.model_name === 'sweaterdog/andy-4:micro-q8_0')
++                command = parseAndyLegacyCommand(res);
+-
++
+             if (command) { // ends with a command block
+diff --git a/src/agent/commands/index.js b/src/agent/commands/index.js
+index 09d9f01..01edde3 100644
+--- a/src/agent/commands/index.js
++++ b/src/agent/commands/index.js
+@@ -367,4 +367,31 @@ const legacyRegex = /!(\w+)(?:\(((?:-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*')(
+ const legacyArgRegex = /-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*'/g;
+-
++
++const andyLegacyRegex = /!(?:stats(?:\(\))?|nearbyBlocks(?:\(\))?|moveAway\([ \t]*\d+(?:\.\d+)?[ \t]*\)|placeHere\([ \t]*["'][a-z0-9_]+["'][ \t]*\))(?=\s|$)/;
++
++export function parseAndyLegacyCommand(message) {
++    const find = (from, to) => {
++        const match = message.slice(from, to).match(andyLegacyRegex);
++        if (!match) return null;
++        const start = from + match.index;
++        const command = match[0].replace(/\([ \t]+|[ \t]+\)/g, delimiter => delimiter.trim());
++        return { ...parseLegacyCommand(command), start, end: start + match[0].length };
++    };
++
++    let from = 0;
++    let opened = null;
++    for (const fence of message.matchAll(/^[ \t]*(?:>[ \t]*)*(\x60{3,}|~{3,})([^\r\n]*)/gm)) {
++        const [, marker, tail] = fence;
++        if (!opened) {
++            const command = find(from, fence.index);
++            if (command) return command;
++            opened = marker;
++        } else if (marker[0] === opened[0] && marker.length >= opened.length && !tail.trim()) {
++            opened = null;
++            from = fence.index + fence[0].length;
++        }
++    }
++    return opened ? null : find(from);
++}
++
+ /** Returns the name of the old-style command in a player's message, like "!stop", or null. */
+ export function containsLegacyCommand(message) {
+diff --git a/src/models/ollama.js b/src/models/ollama.js
+index d5b2891..b67b179 100644
+--- a/src/models/ollama.js
++++ b/src/models/ollama.js
+@@ -71,6 +71,9 @@ export class Ollama {
+     async embed(text) {
+         let model = this.model_name || 'embeddinggemma';
+-        let body = { model: model, input: text };
++        let body = { model: model, prompt: text };
+         let res = await this.send(this.embedding_endpoint, body);
+-        return res['embedding'];
++        const embedding = res?.embedding;
++        if (!Array.isArray(embedding) || !embedding.length)
++            throw new Error('Ollama did not return an embedding vector.');
++        return embedding;
+     }
+diff --git a/src/utils/examples.js b/src/utils/examples.js
+--- a/src/utils/examples.js
++++ b/src/utils/examples.js
+@@ -47,8 +47,18 @@ export class Examples {
+         if (this.select_num === 0)
+             return [];
+-
++
+-        let turn_text = this.turnsToText(turns);
++        const turn_text = this.turnsToText(turns);
++        let embedding = null;
+         if (this.model !== null) {
+-            let embedding = await this.model.embed(turn_text);
++            try {
++                const vector = await this.model.embed(turn_text);
++                if (!Array.isArray(vector) || !vector.length)
++                    throw new Error('No query embedding vector.');
++                embedding = vector;
++            } catch {
++                console.warn('Error with embedding model, using word-overlap for this request.');
++            }
++        }
++        if (embedding !== null) {
+             this.examples.sort((a, b) => 
+                 cosineSimilarity(embedding, this.embeddings[this.turnsToText(b)]) -
