@@ -20,3 +20,18 @@ test('Andy can execute an allowed legacy command outside a fence', () => {
     assert.equal(parseAndyLegacyCommand(''), null);
     assert.equal(parseAndyLegacyCommand('!newAction("no")'), null);
 });
+
+test('Andy can pad legacy action arguments without changing response offsets', () => {
+    for (const [message, commandName, params] of [
+        ['Walking. !moveAway( 8 )', '!moveAway', { distance: 8 }],
+        ['Building. !placeHere( "oak_planks" )', '!placeHere', { type: 'oak_planks' }],
+        ["Building. !placeHere(\t'oak_planks'\t)", '!placeHere', { type: 'oak_planks' }],
+    ]) {
+        const command = parseAndyLegacyCommand(message);
+        assert.equal(command.commandName, commandName);
+        assert.deepEqual(command.params, params);
+        assert.equal(command.start, message.indexOf('!'));
+        assert.equal(command.end, message.length);
+    }
+    assert.equal(parseAndyLegacyCommand('!moveAway( nope )'), null);
+});

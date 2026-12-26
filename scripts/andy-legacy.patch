@@ -21,21 +21,22 @@ index 35d4fbd..5c72f4c 100644
 +
              if (command) { // ends with a command block
 diff --git a/src/agent/commands/index.js b/src/agent/commands/index.js
-index 09d9f01..0f75bf7 100644
+index 09d9f01..01edde3 100644
 --- a/src/agent/commands/index.js
 +++ b/src/agent/commands/index.js
-@@ -367,4 +367,30 @@ const legacyRegex = /!(\w+)(?:\(((?:-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*')(
+@@ -367,4 +367,31 @@ const legacyRegex = /!(\w+)(?:\(((?:-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*')(
  const legacyArgRegex = /-?\d+(?:\.\d+)?|true|false|"[^"]*"|'[^']*'/g;
 -
 +
-+const andyLegacyRegex = /!(?:stats(?:\(\))?|nearbyBlocks(?:\(\))?|moveAway\(\s*\d+(?:\.\d+)?\s*\)|placeHere\(\s*["'][a-z0-9_]+["']\s*\))(?=\s|$)/;
++const andyLegacyRegex = /!(?:stats(?:\(\))?|nearbyBlocks(?:\(\))?|moveAway\([ \t]*\d+(?:\.\d+)?[ \t]*\)|placeHere\([ \t]*["'][a-z0-9_]+["'][ \t]*\))(?=\s|$)/;
 +
 +export function parseAndyLegacyCommand(message) {
 +    const find = (from, to) => {
 +        const match = message.slice(from, to).match(andyLegacyRegex);
 +        if (!match) return null;
 +        const start = from + match.index;
-+        return { ...parseLegacyCommand(match[0]), start, end: start + match[0].length };
++        const command = match[0].replace(/\([ \t]+|[ \t]+\)/g, delimiter => delimiter.trim());
++        return { ...parseLegacyCommand(command), start, end: start + match[0].length };
 +    };
 +
 +    let from = 0;
