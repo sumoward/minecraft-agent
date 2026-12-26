@@ -77,7 +77,7 @@ fi
 
 [[ -f $mindcraft_dir/main.js && -d $mindcraft_dir/node_modules ]] || die 'Run ./scripts/install.sh first.'
 if $use_init && [[ $GOAL_ID == survival_scout ]]; then
-    modes_json=$(jq -ce '.modes | objects | . + {hunting: false, aggression: false, self_defense: false}' \
+    modes_json=$(jq -ce '.modes | objects | . + {hunting: false, aggression: false, self_defense: false, cowardice: true}' \
         "$mindcraft_dir/profiles/defaults/survival.json")
 fi
 model_json=$(jq -n --arg model "$MODEL_SPEC" '$model')

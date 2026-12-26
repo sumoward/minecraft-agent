@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const repo = fileURLToPath(new URL('../', import.meta.url));
 const survivalProfile = 'vendor/mindcraft/profiles/defaults/survival.json';
 
-test('only the survival scout goal overrides automatic combat modes', () => {
+test('only the survival scout goal switches from automatic combat to retreat', () => {
     const fixture = mkdtempSync(join(tmpdir(), 'minecraft-agent-launcher-'));
     try {
         for (const file of ['scripts', 'config/goals.json']) {
@@ -36,6 +36,7 @@ test('only the survival scout goal overrides automatic combat modes', () => {
             hunting: false,
             aggression: false,
             self_defense: false,
+            cowardice: true,
         });
         assert.equal(run('--mode', 'survival', '--goal', 'survival_scout', '--no-init-message').modes, undefined);
         assert.equal(run().modes, undefined);
