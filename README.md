@@ -40,7 +40,7 @@ If Ollama is installed, run `./scripts/install.sh`. Otherwise, run the rootless 
 
 The installer applies a small compatibility patch: the default Ollama model can emit older Mindcraft syntax, so the launcher accepts that syntax for the four starter-goal commands only. Model-generated code remains disabled.
 
-Reinstalling discards unstaged edits to tracked files in `vendor/mindcraft` before reapplying the patch. Back up any edits you want to keep. Untracked files, including `keys.json` and your bot logs, are kept.
+Reinstalling discards unstaged edits only to the Mindcraft files touched by `scripts/andy-legacy.patch`. Back up any edits to those files before reinstalling. Unrelated local edits, `keys.json`, and bot logs are kept.
 
 ## Run in your Creative world
 

@@ -24,6 +24,9 @@ test('install replaces the inline Andy patch and can reapply the current patch',
             "let command = parseCommandBlock(res);\n            if (!command) command = parseLegacyCommand(res);");
         assert.notEqual(inline, upstream);
         writeFileSync(agent, inline);
+        const settings = join(vendor, 'settings.js');
+        const localSettings = readFileSync(settings, 'utf8') + '\n// local settings edit\n';
+        writeFileSync(settings, localSettings);
         const localFile = join(vendor, 'profiles/local-test.json');
         writeFileSync(localFile, '{}\n');
 
@@ -43,6 +46,7 @@ test('install replaces the inline Andy patch and can reapply the current patch',
             run();
             git('apply', '--reverse', '--check', join(fixture, 'scripts/andy-legacy.patch'));
             assert.equal(readFileSync(localFile, 'utf8'), '{}\n');
+            assert.equal(readFileSync(settings, 'utf8'), localSettings);
         }
         const expectedCalls = [
             'npm pkg set dependencies.mineflayer=4.39.0',
